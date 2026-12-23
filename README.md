@@ -13,7 +13,7 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 ## Pasang di Cloudflare
 
 1. Buka akaun di https://dash.cloudflare.com dan aktifkan R2 (menu Storage).
-2. Workers & Pages > Create > sambungkan GitHub > pilih repo ini. Nama Worker: `sis-kubur`.
+2. Workers & Pages > Create > sambungkan GitHub > pilih repo ini. Nama Worker: `rekod-kerja-kubur` (mesti sama dengan `name` dalam `wrangler.jsonc`).
    - Git branch: `cloudflare` (Cloudflare isi `main` secara automatik; tukar sebelum deploy,
      atau kemudian di Settings > Build > Branch control)
    - Build command: `npm run build`
