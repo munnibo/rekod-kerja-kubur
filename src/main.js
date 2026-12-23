@@ -65,7 +65,7 @@ bayaran(){const J=all('jobs'),P=J.flatMap(j=>(j.bayar||[]).map(b=>({...b,j}))),o
  return(sec('Perlu dikutip',ow)||`<h2>Perlu dikutip</h2><p class="m">Tiada kerja siap yang belum dibayar.</p>`)+`<h2>Kutipan 6 bulan</h2>${ms.map(m=>`<button class="mo" data-m="${m}" aria-pressed="${m==month}"><span>${nm(m)}</span><span><i style="width:${sum(m)/mx*100}%"></i></span><b>${rm(sum(m))}</b></button>`).join('')}<h2>Bayaran diterima ${nm(month)}</h2>${L.map(p=>`<div class="row"><span>${h(arw(gOf(p.j)))}<br><span class="m">${tgl(p.t)} · ${h(p.c||'')} · ${h(cOf(gOf(p.j)).nama||'')}</span></span><b class="amt" style="flex:none">${rm(p.a)}</b></div>`).join('')||'<p class="m">Tiada bayaran direkodkan.</p>'}${dl&&J.length?`<div class="a">${B('csv','','Muat turun semua kerja (CSV)')}</div>`:''}`},
 tetapan(){const k=cfg();return`<h2>Tetapan</h2><p>Nama servis dan maklumat bank akan dimasukkan dalam mesej WhatsApp.</p><div class="row"><span>Nama servis</span><b>${h(k.nama||'Belum diisi')}</b></div><div class="row"><span>Bank / DuitNow</span><b style="white-space:pre-line;text-align:right">${h(k.bank||'Belum diisi')}</b></div>${k.servis.map(s=>`<div class="row"><span>${h(s.n)}</span><b>${s.p==null?'Harga belum diset':rm(s.p)}</b></div>`).join('')}<div class="a">${B('config','','Ubah tetapan','p')}</div>`}};
 function draw(){if(!ready)return;const J=all('jobs'),T=today();
- $('biz').textContent=cfg().nama||'SisKubur';$('hari').textContent=tgl(T,1);$('f1').textContent=J.filter(j=>!j.siap&&j.tarikh==T).length;$('f2').textContent=rm(J.filter(j=>j.siap).reduce((a,j)=>a+bal(j),0));$('f3').textContent=rm(J.flatMap(j=>j.bayar||[]).filter(b=>String(b.t).slice(0,7)==T.slice(0,7)).reduce((a,b)=>a+(Number(b.a)||0),0));
+ $('biz').textContent=cfg().nama||'SisKubur';$('hari').textContent=tgl(T,1);if($('hn')&&cfg().nama)$('hn').textContent=cfg().nama;$('f1').textContent=J.filter(j=>!j.siap&&j.tarikh==T).length;$('f2').textContent=rm(J.filter(j=>j.siap).reduce((a,j)=>a+bal(j),0));$('f3').textContent=rm(J.flatMap(j=>j.bayar||[]).filter(b=>String(b.t).slice(0,7)==T.slice(0,7)).reduce((a,b)=>a+(Number(b.a)||0),0));
  const op=[...$('v').querySelectorAll('details')].map(x=>x.open);$('v').innerHTML=V[view]();$('v').querySelectorAll('details').forEach((x,i)=>x.open=!!op[i])}
 function go(){const n=location.hash.slice(1);view=V[n]?n:'jadual';for(const a of $('nav').children)a.hash=='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  $('bar').hidden=view=='tetapan';$('add').lastChild.textContent={kubur:'Tambah kubur',client:'Tambah client'}[view]||'Tambah kerja';draw()}
@@ -149,8 +149,12 @@ $('d').addEventListener('submit',e=>{e.preventDefault();say('');guard(save,$('sv
 const hot=()=>window.claude?.hot?.snapshot(()=>({F:F&&{...F,ph:undefined},q:$('q').value,n:document.querySelectorAll('.sv').length,v:F?[...$('d').querySelectorAll('input:not([type=file]),select,textarea')].map(x=>x.type=='checkbox'?x.checked:x.value):[]}));
 function back(s){if(!s?.F||(s.F.id&&s.F.t!='config'&&!one({client:'clients',grave:'graves'}[s.F.t]||'jobs',s.F.id)))return;form(s.F.t,s.F.id,s.F.pre);if(!F)return;F.ids=s.F.ids;F.man=s.F.man;if(F.t=='config')$('sr').innerHTML=Array.from({length:s.n},()=>sr()).join('');
  const L=[...$('d').querySelectorAll('input:not([type=file]),select,textarea')];if(L.length==s.v.length)L.forEach((x,i)=>x.type=='checkbox'?x.checked=s.v[i]:x.value=s.v[i]);sync()}
+// Halaman pembuka: keluar setiap kali app dibuka, kecuali muat semula automatik semasa sedang bekerja.
+const luar=()=>[...document.querySelectorAll('header,nav,main')];
+function masuk(){const e=$('home');if(!e||e.classList.contains('keluar'))return;luar().forEach(x=>x.inert=false);e.classList.add('keluar');setTimeout(()=>e.remove(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:320)}
+luar().forEach(x=>x.inert=true);$('hd').textContent=tgl(today(),1);$('home').onclick=masuk;
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
-async function start(s){pending=s;if(s?.q)$('q').value=s.q;go();hot();
+async function start(s){pending=s;if(s&&'q'in s)masuk();if(s?.q)$('q').value=s.q;go();hot();
  const tm=setTimeout(()=>note('Rekod belum dapat dimuatkan sepenuhnya. Periksa internet.'),10000);
  window.claude?.use?.('assets').then(x=>{as=x},()=>{});
  window.claude?.use?.('downloads').then(x=>{dl=x;if(view=='bayaran')draw()},()=>{});
