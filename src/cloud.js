@@ -6,11 +6,11 @@ let writes = 0, last = '', timer = 0, failed = false;
 async function call(path, init = {}) {
   let r;
   try {
-    r = await fetch(path, { redirect: 'manual', ...init, headers: { 'X-Requested-With': 'XMLHttpRequest', ...init.headers } });
+    r = await fetch(path, init);
   } catch { throw Object.assign(new Error('network'), { code: 'network' }); }
   if (r.ok) return r;
-  // Access menghala semula ke halaman login apabila sesi tamat.
-  const code = r.type === 'opaqueredirect' || r.status === 401 ? 'auth' : (await r.json().catch(() => ({}))).code || 'server';
+  const code = (await r.json().catch(() => ({}))).code || 'server';
+  if (code === 'auth') dispatchEvent(new Event('perlu-login'));
   throw Object.assign(new Error(code), { code });
 }
 
@@ -62,6 +62,12 @@ const poll = async () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 addEventListener('online', poll);
+
+export async function login(password) {
+  await call('/api/login', { method: 'POST', body: JSON.stringify({ password }), headers: { 'Content-Type': 'application/json' } });
+  await poll();
+}
+export const logout = () => call('/api/logout', { method: 'POST' });
 
 export const db = {
   doc: (path) => ({ set: (x) => write(path, 'PUT', x), delete: () => write(path, 'DELETE') }),

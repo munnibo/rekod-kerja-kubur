@@ -1,29 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SignJWT, generateKeyPair } from 'jose';
-import { authenticate } from '../worker/auth.js';
+import { checkSession, clientKey, createSession, isConfigured, readCookie, samePassword, setCookie } from '../worker/auth.js';
 
-const team = 'https://ujian.cloudflareaccess.com', env = { TEAM_DOMAIN: team, POLICY_AUD: 'aud-1' };
-const { publicKey, privateKey } = await generateKeyPair('RS256');
-const other = await generateKeyPair('RS256');
-const token = (o = {}) => {
-  const j = new SignJWT({ email: 'a@b.c' }).setProtectedHeader({ alg: 'RS256' }).setIssuer(o.iss || team).setAudience(o.aud || 'aud-1');
-  if (o.exp !== null) j.setExpirationTime(o.exp || '1h');
-  return j.sign(o.key || privateKey);
-};
-const ask = (t, e = env, url = 'https://app.example/api/records') => authenticate(new Request(url, { headers: t ? { 'cf-access-jwt-assertion': t } : {} }), e, publicKey);
-
-test('token sah diterima', async () => assert.equal((await ask(await token())).email, 'a@b.c'));
-test('tanpa token ditolak', async () => assert.equal((await ask()).status, 401));
-test('app lain, pasukan lain, tamat, tanpa tamat, kunci palsu ditolak', async () => {
-  for (const o of [{ aud: 'x' }, { iss: 'https://lain.cloudflareaccess.com' }, { exp: 1 }, { exp: null }, { key: other.privateKey }]) assert.equal((await ask(await token(o))).status, 401);
+const pw = 'kata-laluan-ujian';
+test('sesi sah diterima sehingga tamat', async () => {
+  const t = await createSession(pw);
+  assert.equal(await checkSession(t, pw), true);
+  assert.equal(await checkSession(t, pw, Date.now() + 31 * 86400e3), false);
 });
-test('tanpa tetapan Access semuanya ditolak', async () => {
-  const t = await token();
-  for (const e of [{}, { TEAM_DOMAIN: team }, { POLICY_AUD: 'aud-1' }, { TEAM_DOMAIN: 'https://jahat.example', POLICY_AUD: 'aud-1' }]) assert.equal((await ask(t, e)).status, 503);
+test('sesi palsu, diubah, atau kata laluan sudah ditukar ditolak', async () => {
+  const t = await createSession(pw), [exp, id, sig] = t.split('.');
+  for (const x of ['', 'a.b.c', `${+exp + 1}.${id}.${sig}`, `${exp}.x.${sig}`, `${exp}.${id}.${'0'.repeat(64)}`, t + '.x', `${exp}.${id}`]) assert.equal(await checkSession(x, pw), false, x);
+  assert.equal(await checkSession(t, pw + '2'), false);
 });
-test('pintasan dev hanya di localhost', async () => {
-  const e = { DEV_BYPASS_ACCESS: '1' };
-  assert.equal((await ask(null, e, 'http://localhost:8787/api/records')).email, 'dev@localhost');
-  assert.equal((await ask(null, e)).status, 503);
+test('semakan kata laluan', async () => {
+  assert.equal(await samePassword(pw, pw), true);
+  for (const x of ['', 'kata', pw + ' ', pw.toUpperCase()]) assert.equal(await samePassword(x, pw), false);
+});
+test('tanpa kata laluan atau terlalu pendek dikira belum disediakan', () => {
+  for (const p of [undefined, '', 'pendek12345']) assert.equal(isConfigured({ APP_PASSWORD: p }), false);
+  assert.equal(isConfigured({ APP_PASSWORD: pw }), true);
+});
+test('kuki dan alamat', () => {
+  const c = setCookie('abc');
+  for (const x of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) assert.ok(c.includes(x));
+  assert.equal(readCookie(new Request('https://a.b', { headers: { cookie: 'x=1; __Host-siskubur=abc; y=2' } })), 'abc');
+  assert.equal(clientKey('1.2.3.4'), '1.2.3.4');
+  assert.equal(clientKey('2001:db8::1'), clientKey('2001:0db8:0:0:ffff::9'));
+  assert.notEqual(clientKey('2001:db8::1'), clientKey('2001:db8:0:1::1'));
 });

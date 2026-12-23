@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
-  // TEAM_DOMAIN dan POLICY_AUD diisi di dashboard Cloudflare; jangan padam semasa deploy.
+  // APP_PASSWORD (Secret) diisi di dashboard Cloudflare. Tanpanya semua rekod terkunci.
   "keep_vars": true,
   "assets": { "directory": "./dist", "run_worker_first": ["/api/*", "/_blob/*"] },
   // Database sudah wujud di Cloudflare. Simpanan gambar tanpa ID: dicipta semasa deploy.

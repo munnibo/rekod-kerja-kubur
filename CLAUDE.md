@@ -12,7 +12,7 @@ Branch `main` ialah versi lama yang berjalan sebagai Claude artifact `f3dcb3e6-3
 
 ## Peraturan
 
-- `worker/auth.js` mesti menolak semua permintaan jika Access tidak disediakan. Jangan longgarkan.
+- `worker/auth.js` mesti menolak semua permintaan jika `APP_PASSWORD` tidak disediakan. Jangan longgarkan.
 - Jangan masukkan rekod client, sandaran atau kunci ke dalam repo.
 - Simpanan guna semakan versi (409 `conflict`) supaya bayaran tidak tertindih. Kekalkan.
 - Jika bentuk data berubah, rekod dan sandaran lama mesti masih boleh dibuka.

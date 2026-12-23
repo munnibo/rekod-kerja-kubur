@@ -1,5 +1,7 @@
 # SisKubur (versi Cloudflare)
 
+> Dihentikan sebelum siap. App yang digunakan ialah versi Claude di branch `main`.
+
 Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 
 | Bahagian | Di mana |
@@ -8,7 +10,7 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 | Server | `worker/` (Cloudflare Workers) |
 | Rekod | D1, binding `DB` |
 | Gambar | Workers KV, binding `GAMBAR` (tidak perlu R2 atau kad) |
-| Login | Cloudflare Access |
+| Login | Satu kata laluan, Secret `APP_PASSWORD` (sekurang-kurangnya 12 aksara) |
 
 ## Pasang di Cloudflare
 
@@ -19,12 +21,9 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
 3. Selepas deploy pertama, database dan simpanan gambar dicipta sendiri. App akan papar
-   "Log masuk belum disediakan": ini betul, semua rekod terkunci sehingga langkah 5.
-4. Worker > tab Access > Protect this Worker behind Access > All traffic, dan benarkan hanya email yang dipilih.
-5. Dalam Worker > Settings > Variables, isi dua nilai (jenis Text), kemudian deploy:
-   - `TEAM_DOMAIN`: `https://NAMA-TEAM.cloudflareaccess.com`
-   - `POLICY_AUD`: Application Audience (AUD) Tag daripada aplikasi Access
-6. Buka app, log masuk, uji dengan rekod olok-olok, kemudian pulihkan sandaran di Tetapan.
+   "Kata laluan app belum disediakan": ini betul, semua rekod terkunci sehingga langkah 4.
+4. Dalam Worker > Settings > Variables and Secrets, tambah `APP_PASSWORD` (jenis Secret).
+5. Buka app, log masuk, uji dengan rekod olok-olok, kemudian pulihkan sandaran di Tetapan.
 
 Selepas itu setiap push ke branch `cloudflare` akan deploy sendiri.
 
@@ -35,4 +34,4 @@ Selepas itu setiap push ke branch `cloudflare` akan deploy sendiri.
     npm run dev      # http://localhost:8787, rekod ujian sahaja
     npm test
 
-`.dev.vars` memintas login di localhost sahaja. Jangan masukkannya ke Cloudflare.
+`.dev.vars` mengandungi kata laluan ujian untuk localhost sahaja.

@@ -1,4 +1,4 @@
-import { authenticate } from './auth.js';
+import { checkSession, createSession, isConfigured, readCookie, samePassword, setCookie, takeAttempt } from './auth.js';
 
 const COLLECTIONS = new Set(['clients', 'graves', 'jobs', 'config']);
 const ID = /^[\w-]{1,64}$/;
@@ -10,11 +10,26 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'C
 const fail = (status, code) => json({ code }, status);
 
 let schema = null;
-const prepare = (db) => (schema ??= db.prepare(
-  `CREATE TABLE IF NOT EXISTS records (
+const prepare = (db) => (schema ??= db.batch([
+  db.prepare(`CREATE TABLE IF NOT EXISTS records (
     collection TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL,
-    version INTEGER NOT NULL, updated_by TEXT NOT NULL, PRIMARY KEY (collection, id))`,
-).run().catch((e) => { schema = null; throw e; }));
+    version INTEGER NOT NULL, updated_by TEXT NOT NULL, PRIMARY KEY (collection, id))`),
+  db.prepare('CREATE TABLE IF NOT EXISTS attempts (who TEXT NOT NULL, slot INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, slot))'),
+]).catch((e) => { schema = null; throw e; }));
+
+async function login(request, env) {
+  const text = await request.text();
+  let password;
+  try { ({ password } = JSON.parse(text)); } catch { /* disemak di bawah */ }
+  if (typeof password !== 'string' || !password || text.length > 2000) return fail(400, 'invalid');
+  const attempt = await takeAttempt(env.DB, request.headers.get('cf-connecting-ip') || '');
+  if (!attempt.allowed) return fail(429, 'locked');
+  if (!(await samePassword(password, env.APP_PASSWORD))) return fail(403, 'password');
+  await attempt.clear();
+  const r = json({ ok: true });
+  r.headers.set('Set-Cookie', setCookie(await createSession(env.APP_PASSWORD)));
+  return r;
+}
 
 async function listRecords(env) {
   const { results } = await env.DB.prepare('SELECT collection, id, data, version FROM records').all();
@@ -25,7 +40,7 @@ async function listRecords(env) {
 
 // `base` ialah versi yang dilihat oleh peranti (0 = rekod baru). Jika rekod sudah berubah
 // di peranti lain, simpanan ditolak supaya bayaran tidak tertindih secara senyap.
-async function writeRecord(request, env, email, collection, id, base) {
+async function writeRecord(request, env, collection, id, base) {
   if (request.method === 'DELETE') {
     const r = await env.DB.prepare('DELETE FROM records WHERE collection=? AND id=? AND version=?').bind(collection, id, base).run();
     if (r.meta.changes) return json({ ok: true });
@@ -40,9 +55,9 @@ async function writeRecord(request, env, email, collection, id, base) {
   const version = Math.max(Date.now(), base + 1);
   const q = base
     ? env.DB.prepare('UPDATE records SET data=?, version=?, updated_by=? WHERE collection=? AND id=? AND version=?')
-      .bind(JSON.stringify(data), version, email, collection, id, base)
+      .bind(JSON.stringify(data), version, 'app', collection, id, base)
     : env.DB.prepare('INSERT INTO records (data, version, updated_by, collection, id) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING')
-      .bind(JSON.stringify(data), version, email, collection, id);
+      .bind(JSON.stringify(data), version, 'app', collection, id);
   const r = await q.run();
   return r.meta.changes ? json({ version }) : fail(409, 'conflict');
 }
@@ -76,10 +91,19 @@ async function readImage(env, id) {
   });
 }
 
-async function route(request, env, email) {
+async function route(request, env) {
   const url = new URL(request.url), { method } = request;
   const parts = url.pathname.split('/').slice(1);
   if (method !== 'GET' && request.headers.get('origin') !== url.origin) return fail(403, 'origin');
+  if (!isConfigured(env)) return fail(503, 'setup');
+  await prepare(env.DB);
+  if (url.pathname === '/api/login' && method === 'POST') return login(request, env);
+  if (!(await checkSession(readCookie(request), env.APP_PASSWORD))) return fail(401, 'auth');
+  if (url.pathname === '/api/logout' && method === 'POST') {
+    const r = json({ ok: true });
+    r.headers.set('Set-Cookie', setCookie('', 0));
+    return r;
+  }
 
   if (parts[0] === '_blob' && parts.length === 2 && method === 'GET') return ID.test(parts[1]) ? readImage(env, parts[1]) : fail(404, 'not_found');
   if (parts[0] !== 'api') return fail(404, 'not_found');
@@ -89,12 +113,11 @@ async function route(request, env, email) {
     if (parts.length === 3 && method === 'DELETE' && ID.test(parts[2])) { await env.GAMBAR.delete(parts[2]); return json({ ok: true }); }
   }
   if (parts[1] === 'records') {
-    await prepare(env.DB);
     if (parts.length === 2 && method === 'GET') return listRecords(env);
     if (parts.length === 4 && (method === 'PUT' || method === 'DELETE')) {
       const base = Number(url.searchParams.get('version') || 0);
       if (!COLLECTIONS.has(parts[2]) || !ID.test(parts[3]) || !Number.isSafeInteger(base) || base < 0) return fail(400, 'invalid');
-      return writeRecord(request, env, email, parts[2], parts[3], base);
+      return writeRecord(request, env, parts[2], parts[3], base);
     }
   }
   return fail(404, 'not_found');
@@ -103,9 +126,7 @@ async function route(request, env, email) {
 export default {
   async fetch(request, env) {
     try {
-      const who = await authenticate(request, env);
-      if (who.status) return fail(who.status, who.code);
-      return await route(request, env, who.email);
+      return await route(request, env);
     } catch (e) {
       console.error(e);
       return fail(500, 'server');
