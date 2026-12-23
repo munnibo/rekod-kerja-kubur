@@ -7,12 +7,12 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 | App | `index.html`, `src/` (Vite) |
 | Server | `worker/` (Cloudflare Workers) |
 | Rekod | D1, binding `DB` |
-| Gambar | R2, binding `PHOTOS` |
+| Gambar | Workers KV, binding `PHOTOS` (tidak perlu R2 atau kad) |
 | Login | Cloudflare Access |
 
 ## Pasang di Cloudflare
 
-1. Buka akaun di https://dash.cloudflare.com dan aktifkan R2 (menu Storage).
+1. Buka akaun di https://dash.cloudflare.com.
 2. Workers & Pages > Create > sambungkan GitHub > pilih repo ini. Nama Worker: `rekod-kerja-kubur` (mesti sama dengan `name` dalam `wrangler.jsonc`).
    - Git branch: `cloudflare` (Cloudflare isi `main` secara automatik; tukar sebelum deploy,
      atau kemudian di Settings > Build > Branch control)

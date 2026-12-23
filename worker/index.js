@@ -55,16 +55,21 @@ async function uploadImage(request, env) {
   if (!body.byteLength) return fail(400, 'invalid');
   if (body.byteLength > MAX_IMAGE) return fail(413, 'too_large');
   const id = crypto.randomUUID();
-  await env.PHOTOS.put(id, body, { httpMetadata: { contentType: type } });
+  try {
+    await env.PHOTOS.put(id, body, { metadata: { type } });
+  } catch (e) {
+    console.error(e);
+    return fail(507, 'images'); // had percuma KV: ruang atau bilangan simpanan sehari
+  }
   return json({ id });
 }
 
 async function readImage(env, id) {
-  const o = await env.PHOTOS.get(id);
-  if (!o) return fail(404, 'not_found');
-  return new Response(o.body, {
+  const { value, metadata } = await env.PHOTOS.getWithMetadata(id, 'arrayBuffer');
+  if (!value) return fail(404, 'not_found');
+  return new Response(value, {
     headers: {
-      'Content-Type': o.httpMetadata?.contentType || 'application/octet-stream',
+      'Content-Type': metadata?.type || 'application/octet-stream',
       'Cache-Control': 'private, max-age=86400',
       'X-Content-Type-Options': 'nosniff',
     },
