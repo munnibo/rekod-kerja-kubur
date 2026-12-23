@@ -14,12 +14,13 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 
 1. Buka akaun di https://dash.cloudflare.com dan aktifkan R2 (menu Storage).
 2. Workers & Pages > Create > sambungkan GitHub > pilih repo ini. Nama Worker: `sis-kubur`.
-   - Production branch: `cloudflare`
+   - Git branch: `cloudflare` (Cloudflare isi `main` secara automatik; tukar sebelum deploy,
+     atau kemudian di Settings > Build > Branch control)
    - Build command: `npm run build`
    - Deploy command: `npx wrangler deploy`
 3. Selepas deploy pertama, database dan simpanan gambar dicipta sendiri. App akan papar
    "Log masuk belum disediakan": ini betul, semua rekod terkunci sehingga langkah 5.
-4. Hidupkan Cloudflare Access untuk alamat Worker itu, dan benarkan hanya email yang dipilih.
+4. Worker > tab Access > Protect this Worker behind Access > All traffic, dan benarkan hanya email yang dipilih.
 5. Dalam Worker > Settings > Variables, isi dua nilai (jenis Text), kemudian deploy:
    - `TEAM_DOMAIN`: `https://NAMA-TEAM.cloudflareaccess.com`
    - `POLICY_AUD`: Application Audience (AUD) Tag daripada aplikasi Access
