@@ -56,7 +56,7 @@ async function uploadImage(request, env) {
   if (body.byteLength > MAX_IMAGE) return fail(413, 'too_large');
   const id = crypto.randomUUID();
   try {
-    await env.PHOTOS.put(id, body, { metadata: { type } });
+    await env.GAMBAR.put(id, body, { metadata: { type } });
   } catch (e) {
     console.error(e);
     return fail(507, 'images'); // had percuma KV: ruang atau bilangan simpanan sehari
@@ -65,7 +65,7 @@ async function uploadImage(request, env) {
 }
 
 async function readImage(env, id) {
-  const { value, metadata } = await env.PHOTOS.getWithMetadata(id, 'arrayBuffer');
+  const { value, metadata } = await env.GAMBAR.getWithMetadata(id, 'arrayBuffer');
   if (!value) return fail(404, 'not_found');
   return new Response(value, {
     headers: {
@@ -86,7 +86,7 @@ async function route(request, env, email) {
 
   if (parts[1] === 'images') {
     if (parts.length === 2 && method === 'POST') return uploadImage(request, env);
-    if (parts.length === 3 && method === 'DELETE' && ID.test(parts[2])) { await env.PHOTOS.delete(parts[2]); return json({ ok: true }); }
+    if (parts.length === 3 && method === 'DELETE' && ID.test(parts[2])) { await env.GAMBAR.delete(parts[2]); return json({ ok: true }); }
   }
   if (parts[1] === 'records') {
     await prepare(env.DB);

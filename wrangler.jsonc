@@ -10,6 +10,6 @@
   "assets": { "directory": "./dist", "run_worker_first": ["/api/*", "/_blob/*"] },
   // Database sudah wujud di Cloudflare. Simpanan gambar tanpa ID: dicipta semasa deploy.
   "d1_databases": [{ "binding": "DB", "database_name": "rekod-kerja-kubur-db", "database_id": "64958118-4a61-463d-aa3d-ab24c5870d48" }],
-  "kv_namespaces": [{ "binding": "PHOTOS" }],
+  "kv_namespaces": [{ "binding": "GAMBAR" }],
   "observability": { "enabled": true }
 }

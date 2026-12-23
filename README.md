@@ -7,7 +7,7 @@ Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 | App | `index.html`, `src/` (Vite) |
 | Server | `worker/` (Cloudflare Workers) |
 | Rekod | D1, binding `DB` |
-| Gambar | Workers KV, binding `PHOTOS` (tidak perlu R2 atau kad) |
+| Gambar | Workers KV, binding `GAMBAR` (tidak perlu R2 atau kad) |
 | Login | Cloudflare Access |
 
 ## Pasang di Cloudflare
