@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "sis-kubur",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // TEAM_DOMAIN dan POLICY_AUD diisi di dashboard Cloudflare; jangan padam semasa deploy.
+  "keep_vars": true,
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*", "/_blob/*"] },
+  // Tanpa ID: Cloudflare cipta database dan simpanan gambar semasa deploy pertama.
+  "d1_databases": [{ "binding": "DB" }],
+  "r2_buckets": [{ "binding": "PHOTOS" }],
+  "observability": { "enabled": true }
+}

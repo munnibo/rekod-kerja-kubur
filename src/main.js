@@ -1,9 +1,10 @@
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
 import './style.css';
-if (import.meta.env.DEV) await import('./dev-claude.js');
+import { db as cloudDb, assets as as, downloads as dl, backup, restore } from './cloud.js';
 
 const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const D={clients:new Map,graves:new Map,jobs:new Map,config:new Map},got={},fresh={};
-let db=null,dl=null,as=null,view='jadual',filt='akan',place='',month='',ready=false,F=null,pending=null,tt=0,armed=0;
+const D={clients:new Map,graves:new Map,jobs:new Map,config:new Map},got={};
+let db=null,view='jadual',filt='akan',place='',month='',ready=false,F=null,tt=0,armed=0;
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),today=()=>iso(new Date);
 const toD=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
 const BL=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogo','Sep','Okt','Nov','Dis'],HR=['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'];
@@ -27,11 +28,19 @@ function msg(j){const g=gOf(j),c=cOf(g),k=cfg(),b=bal(j);let s=`Salam ${c.nama||
  else s+=`Kerja ${di} dijadualkan pada ${tgl(j.tarikh,1)}.\nHarga: ${rm(j.harga)}\n`;
  return s+'\nTerima kasih.'+(k.nama?'\n'+k.nama:'')}
 const waB=j=>{const n=wa(cOf(gOf(j)).tel);return n?`<a class="b" href="https://wa.me/${n}?text=${encodeURIComponent(msg(j))}" target="_blank" rel="noopener">WhatsApp</a>`:`<button data-do="copy" data-id="${h(j.id)}">Salin mesej</button>`};
-const mapB=g=>map(g)?`<a class="b" href="${h(map(g))}" target="_blank" rel="noopener">Peta</a>`:'';
 const B=(a,id,t,c='')=>`<button data-do="${a}" data-id="${h(id)}" class="${c}">${t}</button>`;
-function card(j){const g=gOf(j),c=cOf(g),b=bal(j),late=!j.siap&&j.tarikh<today();
- const t=j.siap?(b?['r',paid(j)?'Baki '+rm(b):'Belum bayar']:['o',j.harga?'Sudah bayar':'Siap']):late?['r','Lewat']:['',tgl(j.tarikh)];
- return `<article><div class="top"><h3>${h(arw(g))}</h3><span class="tag ${t[0]}">${t[1]}</span></div><p><b>${h(ser(j))}</b></p><p>${h(loc(g))||'Lokasi belum diisi'}</p>${g.tanda?`<p class="m">${h(g.tanda)}</p>`:''}<p class="m">${h(c.nama||'Tiada client')}${c.tel?' · '+h(c.tel):''}</p><p class="m">${j.siap?'Siap '+tgl(j.tarikhSiap||j.tarikh):tgl(j.tarikh,1)}${+j.ulang?' · '+ulg(+j.ulang):''}</p>${j.nota?`<p>${h(j.nota)}</p>`:''}<p class="amt">${rm(j.harga)}${!j.siap&&paid(j)?` <span class="m">(sudah bayar ${rm(paid(j))})</span>`:''}</p>${(j.gambar||[]).length?`<div class="ph">${j.gambar.map((g,i)=>`<button data-do="lihat" data-id="${h(g)}" aria-label="Lihat gambar ${i+1}"><img src="/_blob/${h(encodeURIComponent(g))}" alt="Gambar kerja ${i+1}" loading="lazy"></button>`).join('')}</div>`:''}<div class="a">${j.siap?B('siap',j.id,(j.gambar||[]).length?'Ubah gambar':'Tambah gambar'):B('siap',j.id,'Tanda siap','p')}${B('bayar',j.id,'Bayaran',j.siap&&b?'p':'')}${waB(j)}${mapB(g)}${B('job',j.id,'Ubah')}</div></article>`}
+const ic=n=>`<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const mapB=g=>map(g)?`<a class="b" href="${h(map(g))}" target="_blank" rel="noopener">${ic('pin')}Peta</a>`:'';
+const foto=j=>(j.gambar||[]).length?`<div class="ph">${j.gambar.map((g,i)=>`<button data-do="lihat" data-id="${h(g)}" aria-label="Lihat gambar ${i+1}"><img src="/_blob/${h(encodeURIComponent(g))}" alt="Gambar kerja ${i+1}" loading="lazy"></button>`).join('')}</div>`:'';
+const aksi=(j,b)=>`<div class="a">${j.siap?(b?B('bayar',j.id,'Rekod bayaran','p'):''):B('siap',j.id,ic('tanda')+'Tanda siap','p')}${mapB(gOf(j))}${waB(j)}${j.siap?B('siap',j.id,(j.gambar||[]).length?'Ubah gambar':'Tambah gambar'):''}${j.siap&&b?'':B('bayar',j.id,'Bayaran')}${B('job',j.id,'Ubah')}</div>`;
+const tempat=g=>`<div class="at">${ic('pin')}<div><p>${h(loc(g))||'Lokasi belum diisi'}</p>${g.tanda?`<p class="m">${h(g.tanda)}</p>`:''}</div></div>`;
+const hrg=j=>`<p class="amt">${rm(j.harga)}${!j.siap&&paid(j)?` <span class="m">(sudah bayar ${rm(paid(j))})</span>`:''}</p>`;
+const orang=c=>`<p class="m">${h(c.nama||'Tiada client')}${c.tel?' · '+h(c.tel):''}</p>`;
+function card(j){const g=gOf(j),c=cOf(g),b=bal(j),late=!j.siap&&j.tarikh<today(),t=j.siap?j.tarikhSiap||j.tarikh:j.tarikh,d=toD(t);
+ const tag=j.siap?(b?['r',paid(j)?'Baki '+rm(b):'Belum bayar']:['o',j.harga?'Sudah bayar':'Siap']):late?['r','Lewat']:null;
+ return `<article><div class="top"><time class="dt ${late?'r':''}" datetime="${h(t)}" title="${tgl(t,1)}"><b>${d.getDate()}</b>${BL[d.getMonth()]??''}</time><div><h3>${h(arw(g))}</h3><p>${h(ser(j))}</p></div></div>${tag?`<span class="tag ${tag[0]}">${tag[1]}</span>`:''}${tempat(g)}${orang(c)}<p class="m">${j.siap?'Siap '+tgl(t):tgl(t,1)}${+j.ulang?' · '+ulg(+j.ulang):''}</p>${j.nota?`<p>${h(j.nota)}</p>`:''}${hrg(j)}${foto(j)}${aksi(j,b)}</article>`}
+function nextCard(j){const g=gOf(j),T=today();
+ return `<article class="next"><p class="lead">${j.tarikh<T?'Lewat sejak '+tgl(j.tarikh):j.tarikh==T?'Kerja hari ini':'Kerja seterusnya, '+tgl(j.tarikh,1)}</p><h3>${h(arw(g))}</h3><p>${h(ser(j))}</p>${tempat(g)}${orang(cOf(g))}${j.nota?`<p>${h(j.nota)}</p>`:''}${hrg(j)}${foto(j)}${aksi(j,bal(j))}</article>`}
 const sec=(t,l,f=card)=>l.length?`<h2>${h(t)}<small>${l.length}</small></h2><div class="g">${l.map(f).join('')}</div>`:'';
 const none=()=>`<div class="empty"><h2>Tiada padanan</h2><p>Cuba perkataan atau tapisan lain.</p></div>`;
 const jhit=j=>{const g=gOf(j),c=cOf(g);return hit(arw(g),loc(g),g.tanda,c.nama,c.tel,ser(j))};
@@ -40,8 +49,9 @@ jadual(){const J=all('jobs'),T=today();if(!J.length)return`<div class="empty"><h
  const pl=[...new Set(all('graves').map(g=>g.tempat).filter(Boolean))].sort();if(place&&!pl.includes(place))place='';
  const L=J.filter(j=>jhit(j)&&(!place||gOf(j).tempat==place)),up=L.filter(j=>!j.siap).sort((a,b)=>a.tarikh<b.tarikh?-1:1),wk=plus(T,7);
  let o=`<div class="chips">${[['akan','Akan datang'],['siap','Sudah siap']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${filt==k}">${t}</button>`).join('')}${pl.length>1?`<select id="pl" aria-label="Tanah perkuburan" style="width:auto;max-width:100%"><option value="">Semua lokasi</option>${pl.map(p=>`<option ${p==place?'selected':''}>${h(p)}</option>`).join('')}</select>`:''}</div>`;
+ const nx=filt=='akan'?up.find(j=>j.tarikh>=T)||up[0]:null;if(nx){up.splice(up.indexOf(nx),1);o+=nextCard(nx)}
  const s=filt=='siap'?sec('Sudah siap',L.filter(j=>j.siap).sort((a,b)=>(b.tarikhSiap||b.tarikh)<(a.tarikhSiap||a.tarikh)?-1:1).slice(0,150)):sec('Lewat',up.filter(j=>j.tarikh<T))+sec('Hari ini',up.filter(j=>j.tarikh==T))+sec('7 hari akan datang',up.filter(j=>j.tarikh>T&&j.tarikh<=wk))+sec('Kemudian',up.filter(j=>j.tarikh>wk));
- return o+(s||($('q').value||place?none():`<div class="empty"><h2>${filt=='siap'?'Belum ada kerja siap':'Tiada kerja dijadualkan'}</h2><p>${filt=='siap'?'Kerja yang kau tanda siap akan muncul di sini.':'Semua kerja sudah siap. Tekan Tambah untuk jadualkan yang baru.'}</p></div>`))},
+ return o+(s||(nx?'':$('q').value||place?none():`<div class="empty"><h2>${filt=='siap'?'Belum ada kerja siap':'Tiada kerja dijadualkan'}</h2><p>${filt=='siap'?'Kerja yang kau tanda siap akan muncul di sini.':'Semua kerja sudah siap. Tekan Tambah untuk jadualkan yang baru.'}</p></div>`))},
 kubur(){const G=all('graves');if(!G.length)return`<div class="empty"><h2>Belum ada kubur</h2><p>Simpan nama arwah, tanah perkuburan, nombor lot dan tanda berdekatan supaya senang dicari di lapangan.</p>${B('grave','','Tambah kubur','p')}</div>`;
  const L=G.filter(g=>hit(arw(g),loc(g),g.tanda,g.nota,cOf(g).nama)),m={};for(const g of L)(m['p:'+(g.tempat||'Lokasi belum diisi')]??=[]).push(g);
  return Object.keys(m).sort().map(k=>sec(k.slice(2),m[k].sort((a,b)=>arw(a).localeCompare(arw(b))),g=>{const J=all('jobs').filter(j=>j.kubur==g.id).sort((a,b)=>a.tarikh<b.tarikh?1:-1),dn=J.filter(j=>j.siap),nx=J.filter(j=>!j.siap).pop();
@@ -54,12 +64,12 @@ bayaran(){const J=all('jobs'),P=J.flatMap(j=>(j.bayar||[]).map(b=>({...b,j}))),o
  const now=new Date,ms=[0,1,2,3,4,5].map(i=>iso(new Date(now.getFullYear(),now.getMonth()-i,1)).slice(0,7));if(!ms.includes(month))month=ms[0];
  const sum=m=>P.filter(p=>String(p.t).slice(0,7)==m).reduce((a,p)=>a+(Number(p.a)||0),0),mx=Math.max(1,...ms.map(sum)),nm=m=>BL[+m.slice(5)-1]+' '+m.slice(0,4),L=P.filter(p=>String(p.t).slice(0,7)==month&&jhit(p.j)).sort((a,b)=>a.t<b.t?1:-1);
  return(sec('Perlu dikutip',ow)||`<h2>Perlu dikutip</h2><p class="m">Tiada kerja siap yang belum dibayar.</p>`)+`<h2>Kutipan 6 bulan</h2>${ms.map(m=>`<button class="mo" data-m="${m}" aria-pressed="${m==month}"><span>${nm(m)}</span><span><i style="width:${sum(m)/mx*100}%"></i></span><b>${rm(sum(m))}</b></button>`).join('')}<h2>Bayaran diterima ${nm(month)}</h2>${L.map(p=>`<div class="row"><span>${h(arw(gOf(p.j)))}<br><span class="m">${tgl(p.t)} · ${h(p.c||'')} · ${h(cOf(gOf(p.j)).nama||'')}</span></span><b class="amt" style="flex:none">${rm(p.a)}</b></div>`).join('')||'<p class="m">Tiada bayaran direkodkan.</p>'}${dl&&J.length?`<div class="a">${B('csv','','Muat turun semua kerja (CSV)')}</div>`:''}`},
-tetapan(){const k=cfg();return`<h2>Tetapan</h2><p>Nama servis dan maklumat bank akan dimasukkan dalam mesej WhatsApp.</p><div class="row"><span>Nama servis</span><b>${h(k.nama||'Belum diisi')}</b></div><div class="row"><span>Bank / DuitNow</span><b style="white-space:pre-line;text-align:right">${h(k.bank||'Belum diisi')}</b></div>${k.servis.map(s=>`<div class="row"><span>${h(s.n)}</span><b>${s.p==null?'Harga belum diset':rm(s.p)}</b></div>`).join('')}<div class="a">${B('config','','Ubah tetapan','p')}</div>`}};
+tetapan(){const k=cfg();return`<h2>Tetapan</h2><p>Nama servis dan maklumat bank akan dimasukkan dalam mesej WhatsApp.</p><div class="row"><span>Nama servis</span><b>${h(k.nama||'Belum diisi')}</b></div><div class="row"><span>Bank / DuitNow</span><b style="white-space:pre-line;text-align:right">${h(k.bank||'Belum diisi')}</b></div>${k.servis.map(s=>`<div class="row"><span>${h(s.n)}</span><b>${s.p==null?'Harga belum diset':rm(s.p)}</b></div>`).join('')}<div class="a">${B('config','','Ubah tetapan','p')}</div><h2>Sandaran</h2><p>Simpan satu salinan semua rekod dan gambar dalam telefon atau komputer. Pulihkan hanya menambah rekod yang tiada; rekod sedia ada tidak ditindih.</p><div class="a">${B('sandar','','Muat turun sandaran')}${B('pulih','','Pulihkan sandaran')}</div><input id="rf" type="file" accept=".json,application/json" hidden>`}};
 function draw(){if(!ready)return;const J=all('jobs'),T=today();
- $('biz').textContent=cfg().nama||'Rekod kerja kubur';$('f1').textContent=J.filter(j=>!j.siap&&j.tarikh==T).length;$('f2').textContent=rm(J.filter(j=>j.siap).reduce((a,j)=>a+bal(j),0));$('f3').textContent=rm(J.flatMap(j=>j.bayar||[]).filter(b=>String(b.t).slice(0,7)==T.slice(0,7)).reduce((a,b)=>a+(Number(b.a)||0),0));
+ $('biz').textContent=cfg().nama||'SisKubur';$('hari').textContent=tgl(T,1);$('f1').textContent=J.filter(j=>!j.siap&&j.tarikh==T).length;$('f2').textContent=rm(J.filter(j=>j.siap).reduce((a,j)=>a+bal(j),0));$('f3').textContent=rm(J.flatMap(j=>j.bayar||[]).filter(b=>String(b.t).slice(0,7)==T.slice(0,7)).reduce((a,b)=>a+(Number(b.a)||0),0));
  const op=[...$('v').querySelectorAll('details')].map(x=>x.open);$('v').innerHTML=V[view]();$('v').querySelectorAll('details').forEach((x,i)=>x.open=!!op[i])}
 function go(){const n=location.hash.slice(1);view=V[n]?n:'jadual';for(const a of $('nav').children)a.hash=='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
- $('bar').hidden=view=='tetapan';$('add').textContent={kubur:'Tambah kubur',client:'Tambah client'}[view]||'Tambah kerja';draw()}
+ $('bar').hidden=view=='tetapan';$('add').lastChild.textContent={kubur:'Tambah kubur',client:'Tambah client'}[view]||'Tambah kerja';draw()}
 addEventListener('hashchange',()=>{$('q').value='';go();scrollTo(0,0)});
 // borang
 const fi=(l,id,v='',t='text',x='')=>`<label class="f">${l}<input id="${id}" type="${t}" value="${h(v)}" ${x}></label>`,ta=(l,id,v='',x='')=>`<label class="f">${l}<textarea id="${id}" rows="2" ${x}>${h(v)}</textarea></label>`;
@@ -87,7 +97,7 @@ let busy=0,sn=0;const sr=(s={})=>{sn++;return`<div class="sv"><input id="n${sn}"
 const tog=(i,on)=>{if($(i)){$(i).hidden=!on;$(i).disabled=!on}};
 function sync(){if($('jg'))tog('ng',$('jg').value=='new');if($('gc'))tog('nc',$('gc').value=='new')}
 const say=t=>{if($('er')){$('er').textContent=t;$('er').hidden=!t}};
-const why=e=>e?.code=='quota_or_state'?'Ruang gambar penuh. Buang gambar lama dahulu.':e?.code=='quota_exceeded'?'Ruang simpanan penuh. Padam rekod lama dahulu.':e?.code=='invalid_argument'?'Akaun ini tiada kebenaran untuk mengubah rekod.':'Tak dapat disimpan. Periksa internet dan cuba lagi.';
+const why=e=>e?.code=='conflict'?'Rekod ini baru diubah di peranti lain. Semak semula, kemudian simpan sekali lagi.':e?.code=='auth'?'Sesi log masuk tamat. Muat semula halaman ini.':e?.code=='setup'?'Log masuk belum disediakan di Cloudflare (TEAM_DOMAIN dan POLICY_AUD).':e?.code=='backup'?'Fail sandaran tidak sah atau tidak lengkap.':e?.code=='too_large'?'Fail atau rekod terlalu besar.':e?.code=='quota_or_state'?'Ruang gambar penuh. Buang gambar lama dahulu.':e?.code=='quota_exceeded'?'Ruang simpanan penuh. Padam rekod lama dahulu.':e?.code=='invalid_argument'?'Akaun ini tiada kebenaran untuk mengubah rekod.':'Tak dapat disimpan. Periksa internet dan cuba lagi.';
 const toast=(t,un)=>{clearTimeout(tt);$('toast').innerHTML=`<span>${h(t)}</span>${un?'<button>Batalkan</button>':''}`;$('toast').hidden=false;const b=$('toast').querySelector('button');if(b)b.onclick=()=>{$('toast').hidden=true;un().catch(e=>toast(why(e)))};tt=setTimeout(()=>$('toast').hidden=true,un?9000:4000)};
 const val=i=>$(i).value.trim(),strip=({id,...x})=>x,put=async(c,id,x)=>{await db.doc(c+'/'+id).set(x);D[c].set(id,x);draw()};
 const rC=()=>({nama:val('cn'),tel:val('ct'),nota:val('cx')});
@@ -118,7 +128,8 @@ async function guard(fn,b){if(b?.disabled)return;if(!db){toast('Belum bersambung
 function rel(){const o=[];const J=g=>all('jobs').filter(j=>j.kubur==g).forEach(j=>o.push(['jobs',j.id])),G=g=>{o.push(['graves',g]);J(g)};
  if(F.t=='client'){o.push(['clients',F.id]);all('graves').filter(g=>g.client==F.id).forEach(g=>G(g.id))}if(F.t=='grave')G(F.id);if(F.t=='job')o.push(['jobs',F.id]);return o}
 const cell=s=>{s=String(s??'');if(/^[=+\-@\t]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
-const A={client:i=>form('client',i),grave:i=>form('grave',i),job:i=>form('job',i),jobfor:i=>form('job','',i),gravefor:i=>form('grave','',i),bayar:i=>form('bayar',i),config:()=>form('config'),tutup:close,
+async function kerja(t,fn){if(busy)return;busy++;note('');toast(t);clearTimeout(tt);try{toast(await fn())}catch(e){toast(why(e))}busy--}
+const A={sandar:()=>kerja('Menyediakan sandaran…',async()=>{await dl.save({filename:'sandaran-siskubur-'+today()+'.json',data:await backup()});return'Sandaran dimuat turun'}),pulih:()=>$('rf').click(),client:i=>form('client',i),grave:i=>form('grave',i),job:i=>form('job',i),jobfor:i=>form('job','',i),gravefor:i=>form('grave','',i),bayar:i=>form('bayar',i),config:()=>form('config'),tutup:close,
  siap:i=>form('siap',i),phx:i=>{F.ph.splice(+i,1);phs()},
  lihat:i=>{const u='/_blob/'+encodeURIComponent(i);$('pv').innerHTML=`<img src="${h(u)}" alt="Gambar kerja"><div class="a">${dl?B('simpanG',i,'Muat turun','p'):''}${B('tutupG','','Tutup')}</div>`;$('pv').showModal()},tutupG:()=>$('pv').close(),
  simpanG:async i=>{try{const b=await(await fetch('/_blob/'+encodeURIComponent(i))).blob();await dl.save({filename:'gambar-kerja-'+i.slice(0,6)+'.jpg',data:b})}catch{$('pv').close();toast('Muat turun tidak dibuat')}},
@@ -132,22 +143,15 @@ const A={client:i=>form('client',i),grave:i=>form('grave',i),job:i=>form('job',i
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.do)A[b.dataset.do](b.dataset.id,b);if(b.dataset.f){filt=b.dataset.f;draw()}if(b.dataset.m){month=b.dataset.m;draw()}});
 $('add').onclick=()=>ready?form(view=='kubur'?'grave':view=='client'?'client':'job'):toast('Rekod masih dimuatkan');
 $('q').oninput=draw;
-document.addEventListener('change',e=>{if(e.target.id=='gf'&&F){const L=[...e.target.files];e.target.value='';pilih(L);return}if(e.target.id=='pl'){place=e.target.value;draw()}sync();
+document.addEventListener('change',e=>{if(e.target.id=='gf'&&F){const L=[...e.target.files];e.target.value='';pilih(L);return}if(e.target.id=='rf'){const f=e.target.files[0];e.target.value='';if(f)kerja('Memulihkan rekod…',async()=>{const n=await restore(await f.text(),(i,t)=>{$('toast').firstChild.textContent=`Memulihkan ${i}/${t}…`});return n?n+' rekod dipulihkan':'Semua rekod dalam sandaran sudah ada'});return}if(e.target.id=='pl'){place=e.target.value;draw()}sync();
  if(e.target.className=='sx'&&F&&!F.id&&e.target.checked&&/2x sebulan/i.test(e.target.value)&&$('ju').value=='0')$('ju').value='0.5';
  if(e.target.className=='sx'&&F&&!F.man){const p=cfg().servis,s=[...document.querySelectorAll('.sx:checked')].map(x=>p.find(k=>k.n==x.value)?.p).filter(x=>x!=null);$('jh').value=s.length?r2(s.reduce((a,b)=>a+Number(b),0)):''}});
-document.addEventListener('input',e=>{if(e.target.id=='jh'&&F)F.man=true;hot()});
+document.addEventListener('input',e=>{if(e.target.id=='jh'&&F)F.man=true});
 $('d').addEventListener('submit',e=>{e.preventDefault();say('');guard(save,$('sv'))});
-const hot=()=>window.claude?.hot?.snapshot(()=>({F:F&&{...F,ph:undefined},q:$('q').value,n:document.querySelectorAll('.sv').length,v:F?[...$('d').querySelectorAll('input:not([type=file]),select,textarea')].map(x=>x.type=='checkbox'?x.checked:x.value):[]}));
-function back(s){if(!s?.F||(s.F.id&&s.F.t!='config'&&!one({client:'clients',grave:'graves'}[s.F.t]||'jobs',s.F.id)))return;form(s.F.t,s.F.id,s.F.pre);if(!F)return;F.ids=s.F.ids;F.man=s.F.man;if(F.t=='config')$('sr').innerHTML=Array.from({length:s.n},()=>sr()).join('');
- const L=[...$('d').querySelectorAll('input:not([type=file]),select,textarea')];if(L.length==s.v.length)L.forEach((x,i)=>x.type=='checkbox'?x.checked=s.v[i]:x.value=s.v[i]);sync()}
 const note=t=>{$('note').textContent=t;$('note').hidden=!t};
-async function start(s){pending=s;if(s?.q)$('q').value=s.q;go();hot();
- const tm=setTimeout(()=>note('Rekod belum dapat dimuatkan sepenuhnya. Periksa internet.'),10000);
- window.claude?.use?.('assets').then(x=>{as=x},()=>{});
- window.claude?.use?.('downloads').then(x=>{dl=x;if(view=='bayaran')draw()},()=>{});
- try{db=await window.claude?.use?.('db')}catch{}
- if(!db){clearTimeout(tm);note('Simpanan rekod tidak tersedia di sini. Buka halaman ini semasa log masuk ke akaun Claude kau.');$('v').textContent='';return}
- for(const c of Object.keys(D))db.collection(c).onSnapshot(sn=>{D[c]=new Map(sn.docs.map(x=>[x.id,x.data()]));got[c]=1;if(!sn.metadata.fromCache)fresh[c]=1;
-  if(Object.keys(fresh).length==4){clearTimeout(tm);note('')}
-  if(!ready&&Object.keys(got).length==4&&(Object.keys(fresh).length==4||D.jobs.size)){ready=true;draw();back(pending);pending=null}else draw()},()=>{clearTimeout(tm);note('Sambungan ke rekod terputus. Buka semula halaman ini.')})}
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+go();
+const tm=setTimeout(()=>note('Rekod belum dapat dimuatkan sepenuhnya. Periksa internet.'),10000);
+db=cloudDb;
+for(const c of Object.keys(D))db.collection(c).onSnapshot(sn=>{D[c]=new Map(sn.docs.map(x=>[x.id,x.data()]));got[c]=1;
+ if(Object.keys(got).length==4){clearTimeout(tm);note('');ready=true;draw()}},e=>{clearTimeout(tm);note(['auth','setup'].includes(e?.code)?why(e):'Sambungan ke rekod terputus. Rekod terkini akan muncul semula apabila internet pulih.')});
+db.start();

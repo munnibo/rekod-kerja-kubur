@@ -1,9 +1,37 @@
-# Rekod kerja kubur
+# SisKubur (versi Cloudflare)
 
-- `npm install` – pasang Vite (sekali sahaja)
-- `npm run dev` – buka app di komputer; rekod ujian disimpan dalam pelayar, bukan rekod sebenar
-- `npm run build` – hasilkan `dist/index.html`
+Branch `cloudflare`. Versi Claude yang asal kekal di branch `main`.
 
-Untuk kemas kini app di Claude, minta Claude publish `dist/index.html` ke artifact
-`f3dcb3e6-3d12-4597-985c-bb846621ad33`. Rekod sebenar kekal dalam database artifact itu.
-Gambar dan muat turun CSV hanya berfungsi di dalam Claude.
+| Bahagian | Di mana |
+|---|---|
+| App | `index.html`, `src/` (Vite) |
+| Server | `worker/` (Cloudflare Workers) |
+| Rekod | D1, binding `DB` |
+| Gambar | R2, binding `PHOTOS` |
+| Login | Cloudflare Access |
+
+## Pasang di Cloudflare
+
+1. Buka akaun di https://dash.cloudflare.com dan aktifkan R2 (menu Storage).
+2. Workers & Pages > Create > sambungkan GitHub > pilih repo ini. Nama Worker: `sis-kubur`.
+   - Production branch: `cloudflare`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+3. Selepas deploy pertama, database dan simpanan gambar dicipta sendiri. App akan papar
+   "Log masuk belum disediakan": ini betul, semua rekod terkunci sehingga langkah 5.
+4. Hidupkan Cloudflare Access untuk alamat Worker itu, dan benarkan hanya email yang dipilih.
+5. Dalam Worker > Settings > Variables, isi dua nilai (jenis Text), kemudian deploy:
+   - `TEAM_DOMAIN`: `https://NAMA-TEAM.cloudflareaccess.com`
+   - `POLICY_AUD`: Application Audience (AUD) Tag daripada aplikasi Access
+6. Buka app, log masuk, uji dengan rekod olok-olok, kemudian pulihkan sandaran di Tetapan.
+
+Selepas itu setiap push ke branch `cloudflare` akan deploy sendiri.
+
+## Di komputer
+
+    npm install
+    cp .dev.vars.example .dev.vars
+    npm run dev      # http://localhost:8787, rekod ujian sahaja
+    npm test
+
+`.dev.vars` memintas login di localhost sahaja. Jangan masukkannya ke Cloudflare.
