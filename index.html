@@ -1,21 +1,25 @@
 <!DOCTYPE html>
 <html lang="ms"><head><meta charset="utf-8">
 <title>SisKubur</title>
-<meta name="claude:search" content="SisKubur, aplikasi pengurusan untuk servis pembersihan dan penyelenggaraan kubur. Simpan client, kubur arwah, lokasi dan lot, jadual kerja, jenis servis serta bayaran; tanda siap dengan gambar, ulang kerja, dan hantar mesej WhatsApp. Reka bentuk hijau daun dengan lukisan nisan dan bunga kemboja. Job tracker, CRM dan buku hutang ringkas.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Reem+Kufi:wght@500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="SisKubur, aplikasi pengurusan untuk servis pembersihan dan penyelenggaraan kubur. Simpan client, kubur arwah, lokasi dan lot, jadual kerja, jenis servis serta bayaran; tanda siap dengan gambar, ulang kerja, dan hantar mesej WhatsApp. Reka bentuk hijau dengan kad kerja hari ini di atas, butang besar dan menu berikon di bawah. Job tracker, CRM dan buku hutang ringkas.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&display=swap" rel="stylesheet">
 </head><body>
-<header><svg viewBox="0 0 480 220" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-<circle cx="372" cy="64" r="40" fill="#ffd454" opacity=".9"/><path d="M0 220Q120 132 270 156T480 128V220H0Z" fill="#1f6d3f"/>
-<g fill="#0f4325"><ellipse cx="300" cy="201" rx="48" ry="7"/><ellipse cx="423" cy="205" rx="54" ry="8"/></g>
-<path d="M262 200V122q0-22 21-34 21 12 21 34v78z" fill="#f3f6f0"/><path d="M283 88q21 12 21 34v78h-9v-76q0-22-12-36z" fill="#c4d3c7"/><path d="M270 132h20M270 143h20M273 154h14" stroke="#7d9584" stroke-width="3"/>
-<path d="M382 206v-96q0-27 26-42 26 15 26 42v96z" fill="#fff"/><path d="M408 68q26 15 26 42v96h-11v-94q0-27-15-44z" fill="#cddacf"/><path d="M392 122h25M392 135h25M396 148h17" stroke="#7d9584" stroke-width="3"/>
-<path d="M0 220Q110 184 250 200T480 192V220H0Z" fill="#2f8a52"/><path d="M238 206l-5-20 10 18 3-25 4 25 9-16-5 20zM336 208l-6-22 11 19 3-26 4 26 9-17-4 22zM446 206l-5-22 9 18 4-26 4 26 10-17-6 23z" fill="#59b378"/>
-<g id="k"><g fill="#fff"><ellipse cx="350" cy="183" rx="6" ry="10"/><ellipse cx="350" cy="183" rx="6" ry="10" transform="rotate(72 350 192)"/><ellipse cx="350" cy="183" rx="6" ry="10" transform="rotate(144 350 192)"/><ellipse cx="350" cy="183" rx="6" ry="10" transform="rotate(216 350 192)"/><ellipse cx="350" cy="183" rx="6" ry="10" transform="rotate(288 350 192)"/></g><circle cx="350" cy="192" r="5" fill="#ffd454"/></g><use href="#k" x="118" y="12"/></svg>
-<div class="w"><h1 id="biz">SisKubur</h1><dl class="fig"><div><dt>Kerja hari ini</dt><dd id="f1">–</dd></div><div><dt>Belum dibayar</dt><dd id="f2">–</dd></div><div><dt>Kutipan bulan ini</dt><dd id="f3">–</dd></div></dl></div></header>
-<nav id="nav" aria-label="Menu"><a href="#jadual">Jadual</a><a href="#kubur">Kubur</a><a href="#client">Client</a><a href="#bayaran">Bayaran</a><a href="#tetapan">Tetapan</a></nav>
+<svg hidden><defs>
+<symbol id="i-jadual" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5"/></symbol>
+<symbol id="i-kubur" viewBox="0 0 24 24"><path d="M7 20V9.5C7 6 9.5 4.5 12 3c2.500 1.500 5 3 5 6.500V20M3.500 20h17M10 10.500h4M10 14h4"/></symbol>
+<symbol id="i-client" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></symbol>
+<symbol id="i-bayaran" viewBox="0 0 24 24"><path d="M3 6.500h18v11H3z"/><circle cx="12" cy="12" r="2.500"/><path d="M6.500 12h.01M17.500 12h.01"/></symbol>
+<symbol id="i-tetapan" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21c4.500-4.800 6.500-8 6.500-11a6.500 6.500 0 0 0-13 0c0 3 2 6.200 6.500 11z"/><circle cx="12" cy="10" r="2.300"/></symbol>
+<symbol id="i-tanda" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-tambah" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+<header><div class="w"><div class="id"><img src="/src/icon.svg" alt="" width="44" height="44"><div><h1 id="biz">SisKubur</h1><p id="hari"></p></div></div>
+<dl class="fig"><div><dt>Kerja hari ini</dt><dd id="f1">–</dd></div><div><dt>Belum dibayar</dt><dd id="f2">–</dd></div><div><dt>Kutipan bulan ini</dt><dd id="f3">–</dd></div></dl></div></header>
+<nav id="nav" aria-label="Menu"><a href="#jadual"><svg><use href="#i-jadual"/></svg>Jadual</a><a href="#kubur"><svg><use href="#i-kubur"/></svg>Kubur</a><a href="#client"><svg><use href="#i-client"/></svg>Client</a><a href="#bayaran"><svg><use href="#i-bayaran"/></svg>Bayaran</a><a href="#tetapan"><svg><use href="#i-tetapan"/></svg>Tetapan</a></nav>
 <main class="w"><div id="note" role="status" hidden></div>
-<div class="bar" id="bar"><input id="q" type="search" placeholder="Cari arwah, client, lokasi, lot" aria-label="Cari"><button class="p" id="add">Tambah</button></div>
+<div class="bar" id="bar"><input id="q" type="search" placeholder="Cari…" aria-label="Cari arwah, client, lokasi atau lot"><button class="p" id="add"><svg><use href="#i-tambah"/></svg><span></span></button></div>
 <div id="v"><p class="m">Memuatkan rekod…</p></div></main>
 <dialog id="d"></dialog><dialog id="pv" aria-label="Gambar kerja"></dialog><div id="toast" role="status" hidden></div>
 <script type="module" src="/src/main.js"></script>
