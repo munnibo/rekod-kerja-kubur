@@ -1,4 +1,4 @@
-# Rekod kerja kubur
+# SisKubur
 
 App pengurusan servis penyelenggaraan kubur: client, kubur, jadual kerja, gambar dan bayaran.
 Pengguna bercakap Bahasa Melayu santai; balas dalam bahasa yang sama, dengan ayat mudah.

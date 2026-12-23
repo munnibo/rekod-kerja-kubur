@@ -1,4 +1,4 @@
-# Rekod kerja kubur
+# SisKubur
 
 - `npm install` – pasang Vite (sekali sahaja)
 - `npm run dev` – buka app di komputer; rekod ujian disimpan dalam pelayar, bukan rekod sebenar
